@@ -1,0 +1,18 @@
+/* Colors of the source page in the dark theme of Eclipse */
+
+ThemesExtension {
+    color-definitions:
+        '#de-tools400-markdowneditor-color-heading',
+        '#de-tools400-markdowneditor-color-code',
+        '#de-tools400-markdowneditor-color-link',
+        '#de-tools400-markdowneditor-color-list',
+        '#de-tools400-markdowneditor-color-quote',
+        '#de-tools400-markdowneditor-color-table';
+}
+
+ColorDefinition#de-tools400-markdowneditor-color-heading { color: #6CB6FF; }
+ColorDefinition#de-tools400-markdowneditor-color-code { color: #F69D50; }
+ColorDefinition#de-tools400-markdowneditor-color-link { color: #96D0FF; }
+ColorDefinition#de-tools400-markdowneditor-color-list { color: #DCBDFB; }
+ColorDefinition#de-tools400-markdowneditor-color-quote { color: #ADBAC7; }
+ColorDefinition#de-tools400-markdowneditor-color-table { color: #909DAB; }

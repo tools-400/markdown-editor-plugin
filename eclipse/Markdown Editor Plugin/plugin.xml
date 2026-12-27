@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+
+   <!-- UTF-8 is the encoding of Markdown files, unless the file or its project has another one. -->
+   <extension point="org.eclipse.core.contenttype.contentTypes">
+      <content-type
+            id="de.tools400.markdowneditor.markdown"
+            name="%ContentType_Markdown"
+            base-type="org.eclipse.core.runtime.text"
+            default-charset="UTF-8"
+            file-extensions="md,markdown,mdown,mkd"
+            priority="normal">
+      </content-type>
+   </extension>
+
+   <extension point="org.eclipse.ui.editors">
+      <editor
+            id="de.tools400.markdowneditor.editor.MarkdownEditor"
+            class="de.tools400.markdowneditor.editor.MarkdownEditor"
+            contributorClass="de.tools400.markdowneditor.editor.MarkdownEditorContributor"
+            default="true"
+            icon="icons/markdown.png"
+            name="%Editor_Markdown">
+         <contentTypeBinding contentTypeId="de.tools400.markdowneditor.markdown"/>
+      </editor>
+   </extension>
+
+   <extension point="org.eclipse.ui.themes">
+      <themeElementCategory
+            id="de.tools400.markdowneditor.colors"
+            label="%ThemeCategory_Markdown">
+         <description>%ThemeCategory_Markdown_Description</description>
+      </themeElementCategory>
+      <colorDefinition
+            id="de.tools400.markdowneditor.color.heading"
+            categoryId="de.tools400.markdowneditor.colors"
+            label="%Color_heading"
+            value="5,80,174">
+      </colorDefinition>
+      <colorDefinition
+            id="de.tools400.markdowneditor.color.code"
+            categoryId="de.tools400.markdowneditor.colors"
+            label="%Color_code"
+            value="149,56,0">
+      </colorDefinition>
+      <colorDefinition
+            id="de.tools400.markdowneditor.color.link"
+            categoryId="de.tools400.markdowneditor.colors"
+            label="%Color_link"
+            value="9,105,218">
+      </colorDefinition>
+      <colorDefinition
+            id="de.tools400.markdowneditor.color.list"
+            categoryId="de.tools400.markdowneditor.colors"
+            label="%Color_list"
+            value="130,80,223">
+      </colorDefinition>
+      <colorDefinition
+            id="de.tools400.markdowneditor.color.quote"
+            categoryId="de.tools400.markdowneditor.colors"
+            label="%Color_quote"
+            value="87,96,106">
+      </colorDefinition>
+      <colorDefinition
+            id="de.tools400.markdowneditor.color.table"
+            categoryId="de.tools400.markdowneditor.colors"
+            label="%Color_table"
+            value="110,119,129">
+      </colorDefinition>
+   </extension>
+
+   <extension point="org.eclipse.e4.ui.css.swt.theme">
+      <stylesheet uri="css/dark.css">
+         <themeid refid="org.eclipse.e4.ui.css.theme.e4_dark"/>
+      </stylesheet>
+   </extension>
+
+</plugin>
