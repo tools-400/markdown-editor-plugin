@@ -14,7 +14,15 @@ How the plug-in works, how to test it and how to build its update site. For its 
   * `Markdown Editor Launches (RDi 9.6)`, `(RDi 9.8)` and `(RDi 9.9)` have the launch
     configurations. Import only the project of the running RDi, because the selected bundles depend
     on the version.
-* The project `Markdown Editor Build` in `build` sets the version and packs the update site.
+* Projects in `build`:
+  * `Markdown Editor Build` sets the version, packs the update site and creates the web pages.
+  * `Markdown Editor Homepage` has the templates of the web pages.
+* The repository [markdown-editor](https://github.com/tools-400/markdown-editor) has the published
+  web pages with the update site in `docs`. Clone it next to this repository.
+* The update site is `https://tools-400.github.io/markdown-editor/update-site/eclipse/rdi8.0/`.
+* The logo is in `docs/assets` of `Markdown Editor Plugin`, not in the JAR file. The PNG files are
+  made from `MarkdownEditor.svg`, `project-logo.png` of `Markdown Editor Homepage` is a copy of
+  `MarkdownEditor.png`.
 * The launch configurations `Markdown Editor (de)` and `(en)` start a test instance with the UI
   tools of iAgentBridge on the port 39296, 39298 or 39299. The plug-ins of iAgentBridge come from
   the workspace: import and open the projects `iAgentBridge Core Plugin` and `iAgentBridge UI
@@ -93,17 +101,19 @@ workspace folder, because the build searches the projects there.
 2. Run the target `build` with the launch configuration `Markdown Editor Build build.xml`. It
    writes the version into `MANIFEST.MF`, `feature.xml` and `site.xml`, and empties the update site.
 3. Choose *PDE Tools > Build Site* in the context menu of `site.xml`.
-4. For a ZIP file of the update site, run the targets `prepareUpdateSite` and `createZipFile`. It
-   is written to `build/Markdown Editor Build/upload/sf-files`, for a beta version to its subfolder
-   `beta-version`.
+4. Run the target `createGitHubFiles`. It creates the web pages, the update site and its ZIP file in
+   `build/Markdown Editor Build/upload`. The ZIP file is in the subfolder `sf-files`, for a beta
+   version in `sf-files/beta-version`.
+5. Run the target `uploadGitHubFiles`. It replaces the files in `docs` of the repository
+   `markdown-editor`, for a beta version those in `docs/beta-version` and the web pages.
 
-The built files are not in Git.
+The built files are not in Git of this repository.
 
 ## Release
 
 A release version ends with `.r`, a beta version with `.bNNN`.
 
-1. Build the update site and its ZIP file with the release version, see [Update site](#update-site).
+1. Build the update site with the release version, see [Update site](#update-site).
 2. Commit `Prepare v<version>.` and push it. The workflow `.github/workflows/tag-release.yml` tags
    the commit with `v<version>`.
 3. Create the GitHub release of this tag with the ZIP file:
@@ -112,9 +122,11 @@ A release version ends with `.r`, a beta version with `.bNNN`.
    gh release create v<version> --verify-tag --title "Markdown Editor v<version>" "<ZIP file>"
    ```
 
+4. Commit `Release v<version>.` in the repository `markdown-editor` and push it. GitHub Pages
+   publishes the folder `docs` of the branch `main`.
+
 ## Shared build.xml
 
 `build.xml` is shared with the other tools-400 plug-ins and must stay byte-identical: change it in
-all of them or not at all. The settings of this plug-in are in `build.properties`. It has no home
-page, no published update site, no help and no manual, therefore the targets `createGitHubFiles`
-and `uploadGitHubFiles` fail with *Pages repository not found*.
+all of them or not at all. The settings of this plug-in are in `build.properties`. It has no help and
+no manual.

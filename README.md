@@ -26,15 +26,16 @@ edit tables.
 
 ## Installation
 
-1. Download the ZIP file of the update site from the
-   [latest release](https://github.com/tools-400/markdown-editor-plugin/releases/latest). Do not
-   unpack it.
-2. Choose *Help > Install New Software...* in RDi.
-3. Click *Add...* and *Archive...*, and select the ZIP file.
-4. Select *Markdown Editor*, finish the wizard and restart RDi.
+1. Choose *Help > Install New Software...* in RDi.
+2. Click *Add...* and enter the URL of the update site:
+   `https://tools-400.github.io/markdown-editor/update-site/eclipse/rdi8.0/`
+3. Select *Markdown Editor*, finish the wizard and restart RDi.
 
-There is no update site on the web, therefore *Help > Check for Updates* does not find a new
-version. Install it from its ZIP file in the same way.
+*Help > Check for Updates* finds a new version.
+
+Without access to the Internet, download the ZIP file from the
+[files page](https://tools-400.github.io/markdown-editor/files/). Do not unpack it, but select it with
+*Add...* and *Archive...* in step 2.
 
 ## Usage
 
