@@ -94,6 +94,8 @@ public class MarkdownPreview {
         // "Refresh" in the menu of the Internet Explorer would clear the
         // preview
         browser.addListener(SWT.MenuDetect, event -> event.doit = false);
+        // The Internet Explorer can hang the user interface
+        IeHangWatchdog.watch(browser);
         browser.setText(createPage());
 
         return browser;

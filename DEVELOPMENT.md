@@ -53,11 +53,24 @@ one browser and one text editor.
 3. `MarkdownPreview` replaces the body of the page in the browser of SWT, so that the scroll
    position is kept. `js/preview.js` scrolls to a line.
 4. `LinkOpener` opens a clicked link outside of the preview.
+5. `IeHangWatchdog` frees the user interface, when the Internet Explorer hangs, see below.
 
 What to know before a change:
 
 * **The browser is the Internet Explorer** in all three versions of RDi, unless it is set
   otherwise: JavaScript and CSS must work there.
+* **The Internet Explorer can hang the user interface.** Sometimes it loops forever in
+  `CGwndPaintRequest::YieldToMessages` of `mshtml.dll`, while it waits for a paint of its hidden
+  window `Internet Explorer_Hidden`, which never comes. The thread of the user interface then stays
+  in the native call `OS.DispatchMessageW` (SWT of RDi 9.6) or `OS.DispatchMessage` (RDi 9.8 and
+  9.9) and uses a whole CPU core, mostly in the kernel. Discarding the pending paint of the hidden
+  window ends the loop. `IeHangWatchdog` does this, as long as a preview shows the Internet Explorer:
+  if the thread of the user interface did not run its heartbeat for 3 seconds, stays in this native
+  call and the hidden window waits for a paint in 5 of 6 checks, one per second. It writes a warning
+  into the error log, also once, if it cannot run with the SWT of the RDi. `IeHangDetector` makes the
+  decision, `Win32Windows` calls Windows with the internal classes of SWT by reflection. Both depend
+  on internal names of SWT, which differ between RDi 9.6, 9.8 and 9.9: check them, when SWT changes.
+  The watchdog changes no window of another process or thread.
 * **Do not raise `MAX_DEPTH` in `HtmlCleaner`.** The Internet Explorer ends the process of RDi at
   600 or more levels of nested tags, without an exception. The limit of 200 can reach almost 400
   levels in tables.
@@ -85,8 +98,8 @@ They are in `lib` of the plug-in. Their licenses are named in [LICENSE](LICENSE)
 
 | Launch configuration | Content |
 |---|---|
-| `Markdown Editor JUnit` | plain JUnit tests: HTML of the preview, URLs, tables, syntax coloring, message texts of both languages |
-| `Markdown Editor Workbench Tests` | JUnit Plug-in Tests in a workbench of its own: pages, keys, links, images, scrolling, focus |
+| `Markdown Editor JUnit` | plain JUnit tests: HTML of the preview, URLs, tables, syntax coloring, message texts of both languages, decision of the watchdog of the Internet Explorer |
+| `Markdown Editor Workbench Tests` | JUnit Plug-in Tests in a workbench of its own: pages, keys, links, images, scrolling, focus, hidden window of the Internet Explorer and start and end of its watchdog |
 
 Run both launch configurations in RDi 9.6, 9.8 and 9.9.
 

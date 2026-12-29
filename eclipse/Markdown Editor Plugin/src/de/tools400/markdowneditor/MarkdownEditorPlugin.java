@@ -63,4 +63,14 @@ public class MarkdownEditorPlugin extends AbstractUIPlugin {
     public void logError(String aMessage, Throwable anException) {
         getLog().log(new Status(IStatus.ERROR, PLUGIN_ID, aMessage, anException));
     }
+
+    /**
+     * Writes a warning to the error log.
+     *
+     * @param aMessage - English message
+     * @param anException - the exception, or <code>null</code>
+     */
+    public void logWarning(String aMessage, Throwable anException) {
+        getLog().log(new Status(IStatus.WARNING, PLUGIN_ID, aMessage, anException));
+    }
 }
