@@ -116,7 +116,10 @@ public class UrlResolver {
         }
 
         if (root == null) {
-            return url;
+            // A document without a file, e.g. a revision of the history of
+            // Git: Edge would resolve a relative link against the page of the
+            // preview and open another file
+            return anIsImage ? url : null;
         }
 
         String path = PercentEncoding.decode(url.split("[?#]", 2)[0]); //$NON-NLS-1$

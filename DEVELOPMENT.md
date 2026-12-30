@@ -57,8 +57,19 @@ one browser and one text editor.
 
 What to know before a change:
 
-* **The browser is the Internet Explorer** in all three versions of RDi, unless it is set
-  otherwise: JavaScript and CSS must work there.
+* **The browser is Edge in RDi 9.8 and 9.9, the Internet Explorer in RDi 9.6.** `MarkdownPreview`
+  creates Edge (WebView2), if SWT has `SWT.EDGE` and nobody set
+  `org.eclipse.swt.browser.DefaultType`; without the WebView2 runtime it falls back to the Internet
+  Explorer and writes a warning into the error log. JavaScript and CSS must work in both (ES5).
+  Edge gets the empty page as the file `preview.html` in the state location of the plug-in, not as
+  text: a page from `setText` is a `data:` page there, which may neither show images of files nor
+  open links to files (no `changing` event). Edge scrolls to an anchor itself. It would resolve a
+  relative link of a document without a file (e.g. a revision from the history of Git) against the
+  page and open another file: `UrlResolver` removes such links. A missing WebView2 runtime can be
+  simulated with
+  `-Dorg.eclipse.swt.browser.EdgeDir=<folder that does not exist>` in the launch configuration.
+* **Never put an `SWTError` into the error log.** Eclipse then asks the user to exit the workbench
+  ("Internal Error"). Log its message, or wrap it as the cause of another exception.
 * **The Internet Explorer can hang the user interface.** Sometimes it loops forever in
   `CGwndPaintRequest::YieldToMessages` of `mshtml.dll`, while it waits for a paint of its hidden
   window `Internet Explorer_Hidden`, which never comes. The thread of the user interface then stays
@@ -99,7 +110,7 @@ They are in `lib` of the plug-in. Their licenses are named in [LICENSE](LICENSE)
 | Launch configuration | Content |
 |---|---|
 | `Markdown Editor JUnit` | plain JUnit tests: HTML of the preview, URLs, tables, syntax coloring, message texts of both languages, decision of the watchdog of the Internet Explorer |
-| `Markdown Editor Workbench Tests` | JUnit Plug-in Tests in a workbench of its own: pages, keys, links, images, scrolling, focus, hidden window of the Internet Explorer and start and end of its watchdog |
+| `Markdown Editor Workbench Tests` | JUnit Plug-in Tests in a workbench of its own: pages, keys, links, also of a document without a file, images, scrolling, focus, hidden window of the Internet Explorer and start and end of its watchdog |
 
 Run both launch configurations in RDi 9.6, 9.8 and 9.9.
 

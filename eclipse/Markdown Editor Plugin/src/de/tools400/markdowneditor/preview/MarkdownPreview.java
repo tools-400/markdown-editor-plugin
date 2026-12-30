@@ -14,6 +14,10 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 import org.eclipse.osgi.util.NLS;
@@ -37,19 +41,35 @@ import de.tools400.markdowneditor.Messages;
  * empty page once, afterwards only the body of the page is replaced, so that
  * the scroll position is kept. Links to other documents are not opened in this
  * browser, but passed on.
+ * <p>
+ * The browser is Edge, if SWT has it (RDi 9.8 and 9.9) and the WebView2 runtime
+ * of Microsoft is installed, else the Internet Explorer. A browser, that the
+ * user chose with the property <i>org.eclipse.swt.browser.DefaultType</i>, is
+ * kept.
  */
 public class MarkdownPreview {
 
     /** Line number of the end of the document. */
     public static final double END_OF_DOCUMENT = -1;
 
+    /** Location of the page in the Internet Explorer, which gets it as text. */
     private static final String BLANK_PAGE = "about:blank"; //$NON-NLS-1$
+    /** File of the page for Edge, in the state location of the plug-in. */
+    private static final String PAGE_FILE = "preview.html"; //$NON-NLS-1$
     private static final String STYLE_SHEET = "/css/preview.css"; //$NON-NLS-1$
     private static final String SCRIPT = "/js/preview.js"; //$NON-NLS-1$
+
+    private static final String BROWSER_TYPE_EDGE = "edge"; //$NON-NLS-1$
+    private static final String DEFAULT_TYPE_PROPERTY = "org.eclipse.swt.browser.DefaultType"; //$NON-NLS-1$
+
+    /** Edge could not be created once: the Internet Explorer is used. */
+    private static boolean isEdgeUnavailable;
 
     private final Consumer<String> linkHandler;
 
     private Browser browser;
+    /** Location of the page, to which anchors belong. */
+    private String pageLocation = BLANK_PAGE;
     private boolean isLoaded;
     private String body = ""; //$NON-NLS-1$
     private int lineCount;
@@ -67,10 +87,12 @@ public class MarkdownPreview {
      */
     public Control createControl(Composite aParent) {
 
+        List<Control> children = Arrays.asList(aParent.getChildren());
         try {
-            browser = new Browser(aParent, SWT.NONE);
+            browser = createBrowser(aParent);
         } catch (SWTError e) {
-            MarkdownEditorPlugin.getDefault().logError("Could not create the browser of the preview.", e); //$NON-NLS-1$
+            disposeNewBrowsers(aParent, children);
+            MarkdownEditorPlugin.getDefault().logError("Could not create the browser of the preview.", asLoggable(e)); //$NON-NLS-1$
             Label message = new Label(aParent, SWT.WRAP);
             message.setText(NLS.bind(Messages.Error_No_browser_A, e.getLocalizedMessage()));
             return message;
@@ -88,17 +110,119 @@ public class MarkdownPreview {
                 handlePageLoaded();
             }
         });
-        // A link with Ctrl or Shift would open a window of the Internet
-        // Explorer
+        // A link with Ctrl or Shift would open a window of the browser
         browser.addOpenWindowListener(event -> event.required = true);
         // "Refresh" in the menu of the Internet Explorer would clear the
-        // preview
+        // preview. The menu of Edge is blocked by the script of the page.
         browser.addListener(SWT.MenuDetect, event -> event.doit = false);
         // The Internet Explorer can hang the user interface
         IeHangWatchdog.watch(browser);
-        browser.setText(createPage());
+        loadPage();
 
         return browser;
+    }
+
+    /**
+     * Creates Edge, if SWT has it and the user chose no browser, else the
+     * Internet Explorer. In SWT of RDi 9.6 the value of <i>SWT.EDGE</i> means
+     * another style, therefore the constant is read by reflection.
+     */
+    private static Browser createBrowser(Composite aParent) {
+
+        int edge = getEdgeStyle();
+        if (edge != SWT.NONE && !isEdgeUnavailable) {
+            List<Control> children = Arrays.asList(aParent.getChildren());
+            try {
+                return new Browser(aParent, edge);
+            } catch (SWTError e) {
+                // For example without the WebView2 runtime
+                disposeNewBrowsers(aParent, children);
+                isEdgeUnavailable = true;
+                MarkdownEditorPlugin.getDefault()
+                    .logWarning("Edge could not be created for the preview: " + e.getMessage() + ". The Internet Explorer is used.", null); //$NON-NLS-1$ //$NON-NLS-2$
+            }
+        }
+
+        return new Browser(aParent, SWT.NONE);
+    }
+
+    /**
+     * Wraps an error of SWT for the error log: Eclipse asks the user to exit
+     * the workbench, if an entry of the error log has an <i>SWTError</i>.
+     */
+    private static Exception asLoggable(SWTError anError) {
+        return new Exception(anError.getMessage(), anError);
+    }
+
+    /**
+     * Disposes the browser, that could not be created, but stays in its parent:
+     * the split pane needs exactly two controls.
+     */
+    private static void disposeNewBrowsers(Composite aParent, List<Control> someChildren) {
+        for (Control child : aParent.getChildren()) {
+            if (child instanceof Browser && !someChildren.contains(child)) {
+                child.dispose();
+            }
+        }
+    }
+
+    /**
+     * @return the style <i>SWT.EDGE</i>, or <i>SWT.NONE</i>, if SWT lacks it or
+     *         the user chose a browser
+     */
+    private static int getEdgeStyle() {
+
+        String type = System.getProperty(DEFAULT_TYPE_PROPERTY);
+        if (type != null && !type.trim().isEmpty()) {
+            return SWT.NONE;
+        }
+
+        try {
+            return SWT.class.getField("EDGE").getInt(null); //$NON-NLS-1$
+        } catch (ReflectiveOperationException e) {
+            return SWT.NONE;
+        }
+    }
+
+    /**
+     * Loads the empty page. Edge gets it as file: a page, that is given as
+     * text, may neither show the images of files nor open links to files in
+     * Edge.
+     */
+    private void loadPage() {
+
+        if (BROWSER_TYPE_EDGE.equals(browser.getBrowserType())) {
+            Path file = writePage();
+            if (file != null) {
+                pageLocation = file.toUri().toASCIIString();
+                browser.setUrl(pageLocation);
+                return;
+            }
+        }
+
+        pageLocation = BLANK_PAGE;
+        browser.setText(createPage());
+    }
+
+    /**
+     * Writes the page into the state location of the plug-in, if it differs.
+     * Another preview could just be loading the file.
+     *
+     * @return the file, or <code>null</code>, if it could not be written
+     */
+    private Path writePage() {
+
+        Path file = MarkdownEditorPlugin.getDefault().getStateLocation().append(PAGE_FILE).toFile().toPath();
+        byte[] page = createPage().getBytes(StandardCharsets.UTF_8);
+        try {
+            if (!Files.isRegularFile(file) || !Arrays.equals(Files.readAllBytes(file), page)) {
+                Files.write(file, page);
+            }
+            return file;
+        } catch (IOException e) {
+            MarkdownEditorPlugin.getDefault().logError("Could not write the page of the preview: " + file, e); //$NON-NLS-1$
+            return null;
+        }
     }
 
     /**
@@ -183,10 +307,11 @@ public class MarkdownPreview {
 
         // The page with its script must never be replaced by another one
         anEvent.doit = false;
+        // Edge scrolls to an anchor itself, without this event
         String location = anEvent.location;
-        if (location.startsWith(BLANK_PAGE + "#")) { //$NON-NLS-1$
-            scrollToAnchor(location.substring(BLANK_PAGE.length() + 1));
-        } else if (!location.startsWith(BLANK_PAGE)) {
+        if (location.startsWith(pageLocation + "#")) { //$NON-NLS-1$
+            scrollToAnchor(location.substring(pageLocation.length() + 1));
+        } else if (!location.startsWith(pageLocation)) {
             // The browser must not wait for the editor, that is opened
             browser.getDisplay().asyncExec(() -> linkHandler.accept(location));
         }

@@ -92,6 +92,12 @@ var markdownPreview = (function () {
         document.body.innerHTML = html;
     }
 
+    // The menu of Edge offers to print the page or to inspect it, which does
+    // not belong to the preview. The Internet Explorer gets no menu either.
+    document.addEventListener('contextmenu', function (event) {
+        event.preventDefault();
+    });
+
     // An image without a size moves the text below it as soon as it is loaded
     document.addEventListener('load', function (event) {
         if (event.target.tagName === 'IMG' && scrollLine !== 0 && Math.abs(window.pageYOffset - scrollPosition) < 2) {

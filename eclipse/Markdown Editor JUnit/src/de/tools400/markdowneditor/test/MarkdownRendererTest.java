@@ -55,6 +55,22 @@ public class MarkdownRendererTest {
         assertContains(new MarkdownRenderer().render("![a](b.png)", null), "src=\"b.png\"");
     }
 
+    /**
+     * A document without a file, e.g. a revision of the history of Git: Edge
+     * would resolve a relative link against the page of the preview.
+     */
+    @Test
+    public void testLinksWithoutBase() {
+        UrlResolver resolver = new UrlResolver(null);
+        for (String link : new String[] { "other.md", "../other.md", "../../../README.md", "/other.md", "sub/x.md#a" }) {
+            assertNull(link, resolver.resolveLink(link));
+        }
+        assertEquals("#a", resolver.resolveLink("#a"));
+        assertEquals("https://b.de/c", resolver.resolveLink("https://b.de/c"));
+        assertEquals("b.png", resolver.resolveImage("b.png"));
+        assertContains(new MarkdownRenderer().render("[a](../other.md)", null), "<a>a</a>");
+    }
+
     /** The preview scrolls to the lines of the source. */
     @Test
     public void testLines() {

@@ -18,6 +18,7 @@ import static org.junit.Assume.assumeTrue;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.reflect.Field;
@@ -32,14 +33,17 @@ import javax.imageio.ImageIO;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.IStorage;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.ILogListener;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.resource.ColorRegistry;
+import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.ITextOperationTarget;
 import org.eclipse.jface.text.ITextViewer;
@@ -63,6 +67,8 @@ import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.IActionBars;
 import org.eclipse.ui.IEditorPart;
+import org.eclipse.ui.IPersistableElement;
+import org.eclipse.ui.IStorageEditorInput;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.actions.ActionFactory;
@@ -93,6 +99,7 @@ public class MarkdownEditorTest {
     private static final String PAGE = "editor.page";
     private static final String ARRANGEMENT = "split.arrangement";
     private static final String RATIO = "split.ratio";
+    private static final String EDITOR_ID = "de.tools400.markdowneditor.editor.MarkdownEditor";
 
     private final List<String> errors = new ArrayList<>();
     private final ILogListener logListener = (status, plugin) -> collectError(status);
@@ -376,6 +383,26 @@ public class MarkdownEditorTest {
         assertLinkOpens("[a](L%C3%A4nge.md#größe)", "Länge.md");
         assertLinkOpens("[a](a%20[1].md)", "a [1].md");
         assertLinkOpens("[a](C%23.md)", "C#.md");
+    }
+
+    /**
+     * A revision of the history of Git has no file. Edge would resolve a
+     * relative link against the page of the preview and open another file.
+     */
+    @Test
+    public void testRelativeLinkOfDocumentWithoutFile() throws Exception {
+
+        IEditorPart editor = page.openEditor(new StorageInput("revision.md", "# Revision\n\n[a](other.md) [b](../other.md) [c](/other.md)\n"),
+            EDITOR_ID);
+        assertTrue("Default editor: " + editor.getClass().getName(), editor instanceof MarkdownEditor);
+        Browser browser = waitForPreview();
+        assertEquals("Links", Double.valueOf(0), browser.evaluate("return document.links.length;"));
+
+        List<String> dialogs = closeDialogs();
+        browser.execute("var a = document.getElementsByTagName('a'); for (var i = 0; i < a.length; i++) { a[i].click(); }");
+        processEvents(2000);
+        assertEquals("Dialogs", Collections.emptyList(), dialogs);
+        assertEquals("revision.md", page.getActiveEditor().getTitle());
     }
 
     private void assertLinkOpens(String aLink, String aFileName) throws Exception {
@@ -771,6 +798,78 @@ public class MarkdownEditorTest {
                 // handle all events
             }
             Thread.sleep(20);
+        }
+    }
+
+    /** Document without a file, like a revision of the history of Git. */
+    private static class StorageInput implements IStorageEditorInput {
+
+        private final String name;
+        private final String text;
+
+        StorageInput(String aName, String someText) {
+            name = aName;
+            text = someText;
+        }
+
+        @Override
+        public IStorage getStorage() {
+            return new IStorage() {
+                @Override
+                public InputStream getContents() {
+                    return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
+                }
+
+                @Override
+                public IPath getFullPath() {
+                    return null;
+                }
+
+                @Override
+                public String getName() {
+                    return name;
+                }
+
+                @Override
+                public boolean isReadOnly() {
+                    return true;
+                }
+
+                @Override
+                public <T> T getAdapter(Class<T> anAdapter) {
+                    return null;
+                }
+            };
+        }
+
+        @Override
+        public boolean exists() {
+            return false;
+        }
+
+        @Override
+        public ImageDescriptor getImageDescriptor() {
+            return null;
+        }
+
+        @Override
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public IPersistableElement getPersistable() {
+            return null;
+        }
+
+        @Override
+        public String getToolTipText() {
+            return name;
+        }
+
+        @Override
+        public <T> T getAdapter(Class<T> anAdapter) {
+            return null;
         }
     }
 }
