@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <site>
-   <feature url="features/de.tools400.markdowneditor.feature_1.0.6.r.jar" id="de.tools400.markdowneditor.feature" version="1.0.6.r">
+   <feature url="features/de.tools400.markdowneditor.feature_1.1.0.r.jar" id="de.tools400.markdowneditor.feature" version="1.1.0.r">
       <category name="de.tools400.markdowneditor"/>
    </feature>
    <category-def name="de.tools400.markdowneditor" label="Markdown Editor">

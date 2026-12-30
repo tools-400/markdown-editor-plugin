@@ -2,7 +2,7 @@
 <feature
       id="de.tools400.markdowneditor.feature"
       label="Markdown Editor"
-      version="1.0.6.r"
+      version="1.1.0.r"
       provider-name="Tools/400">
 
    <description>
