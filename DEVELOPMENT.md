@@ -24,7 +24,7 @@ How the plug-in works, how to test it and how to build its update site. For its 
   made from `MarkdownEditor.svg`, `project-logo.png` of `Markdown Editor Homepage` is a copy of
   `MarkdownEditor.png`.
 * The launch configurations `Markdown Editor (de)` and `(en)` start a test instance with the UI
-  tools of iAgentBridge on the port 39296, 39298 or 39299. The plug-ins of iAgentBridge come from
+  tools of iAgentBridge on the port 40096, 40098 or 40099. The plug-ins of iAgentBridge come from
   the workspace: import and open the projects `iAgentBridge Core Plugin` and `iAgentBridge UI
   Plugin`.
 
